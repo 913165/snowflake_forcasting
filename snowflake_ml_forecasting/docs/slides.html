@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snowflake ML Forecasting</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f1117;--surface:#181a24;--card:#1e2030;--border:#2a2d3e;--accent:#29b5e8;--accent2:#56d49a;--accent3:#fbbc04;--accent4:#ea4335;--text:#e8eaed;--muted:#9aa0a6;--code-bg:#252836}
+html,body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);height:100%;overflow:hidden}
+.viewer{width:100%;height:100vh;display:flex;align-items:center;justify-content:center;padding:0 48px}
+.track{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.slide{display:none;width:100%;animation:fadeUp .3s ease both}
+.slide.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.shell{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:2rem 2.2rem}
+
+/* title */
+.s-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:330px}
+.badge{font-size:11px;font-weight:500;letter-spacing:.6px;padding:4px 14px;border-radius:5px;background:#29b5e820;color:#29b5e8;margin-bottom:20px;display:inline-block}
+.divider{width:48px;height:2px;background:linear-gradient(90deg,#29b5e8,#56d49a);border-radius:2px;margin:0 auto 20px}
+.main-title{font-size:34px;font-weight:500;line-height:1.2;margin-bottom:14px;letter-spacing:-.3px}
+.main-title span{color:#29b5e8}
+.main-sub{font-size:14.5px;color:var(--muted);max-width:580px;line-height:1.6;margin-bottom:24px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tag{font-size:11.5px;padding:4px 13px;border-radius:5px;border:1px solid var(--border);color:var(--muted)}
+
+/* content slides */
+.slide-badge{display:inline-block;font-size:11px;font-weight:500;letter-spacing:.5px;padding:3px 10px;border-radius:4px;margin-bottom:14px}
+h2{font-size:20px;font-weight:500;margin-bottom:5px}
+.sub{font-size:13.5px;color:var(--muted);margin-bottom:18px;line-height:1.5}
+
+/* info boxes */
+.info-box{border-radius:10px;padding:14px 16px;margin-bottom:12px;border-left:3px solid}
+.info-box-title{font-size:12px;font-weight:500;margin-bottom:5px}
+.info-box-desc{font-size:12.5px;color:var(--muted);line-height:1.6}
+
+/* two col */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* card */
+.ccard{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:13px 15px;transition:border-color .2s}
+.ccard:hover{border-color:var(--accent)}
+.ccard-icon{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;margin-bottom:9px}
+.ccard-title{font-size:13px;font-weight:500;margin-bottom:4px}
+.ccard-desc{font-size:11.5px;color:var(--muted);line-height:1.55}
+.ccard-tag{display:inline-block;font-size:10px;font-weight:500;padding:2px 7px;border-radius:4px;margin-top:7px}
+
+/* code */
+.code-block{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:1.65;color:#c8d0da;white-space:pre-wrap;word-break:break-word;margin-top:10px}
+.kw{color:#c792ea}.str{color:#c3e88d}.cm{color:#676e95}.cl{color:#ffcb6b}.fn{color:#82aaff}
+code{font-family:'JetBrains Mono',monospace;font-size:11px;background:var(--code-bg);padding:2px 6px;border-radius:3px;color:#c3e88d}
+
+/* flow row */
+.flow-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+.flow-pill{font-size:11px;padding:4px 12px;border-radius:5px;background:var(--surface);border:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-weight:500}
+.flow-sep{color:var(--muted);font-size:16px}
+
+/* table */
+.ret-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}
+.ret-table th{text-align:left;padding:7px 10px;background:var(--card);color:var(--muted);font-weight:500;font-size:11px;letter-spacing:.3px;border-bottom:1px solid var(--border)}
+.ret-table td{padding:8px 10px;border-bottom:1px solid #1e2030;line-height:1.5;vertical-align:top}
+.ret-table tr:last-child td{border-bottom:none}
+.ret-table tr:hover td{background:#1e2030}
+
+/* tip / warning boxes */
+.tip-box{background:#56d49a10;border:1px solid #56d49a30;border-radius:9px;padding:11px 14px;font-size:12px;color:var(--muted);line-height:1.6;margin-top:12px}
+.tip-box strong{color:#56d49a;font-weight:500}
+.warn-box{background:#ea433510;border:1px solid #ea433530;border-radius:9px;padding:11px 14px;font-size:12px;color:var(--muted);line-height:1.6;margin-top:12px}
+.warn-box strong{color:#ea4335;font-weight:500}
+
+
+
+/* output col */
+.out-col{background:#29b5e808;border:1px solid #29b5e830;border-radius:8px;padding:10px 13px;font-family:'JetBrains Mono',monospace;font-size:10.5px;line-height:1.7;color:#c8d0da;margin-top:10px}
+.out-col .head{font-size:10px;color:#29b5e8;letter-spacing:.4px;margin-bottom:6px;text-transform:uppercase}
+
+/* metric pill */
+.metric-row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.metric{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 14px;flex:1;min-width:120px}
+.metric-val{font-size:22px;font-weight:500;font-family:'JetBrains Mono',monospace;color:#29b5e8;margin-bottom:3px}
+.metric-lbl{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="viewer">
+<div class="track">
+
+  <!-- ── SLIDE 1: Title ── -->
+  <div class="slide active">
+    <div class="shell">
+      <div class="s-inner">
+        <div class="badge">SNOWFLAKE ML FUNCTIONS &middot; TIME-SERIES</div>
+        <div class="divider"></div>
+        <div class="main-title">Time-Series <span>Forecasting</span><br>with Snowflake ML</div>
+        <p class="main-sub">Predict future numeric data directly inside Snowflake using a built-in ML algorithm — no infrastructure, no Python environment, just SQL.</p>
+        <div class="tags">
+          <span class="tag">📈 Time-Series</span>
+          <span class="tag">🔢 Multi-Series</span>
+          <span class="tag">🌡️ Exogenous Features</span>
+          <span class="tag">📊 Evaluation Metrics</span>
+          <span class="tag">❄️ Pure SQL</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 2: What is Forecasting ── -->
+  <div class="slide">
+    <div class="shell">
+      <div class="slide-badge" style="background:#29b5e820;color:#29b5e8">OVERVIEW</div>
+      <h2>What is Snowflake ML Forecasting?</h2>
+      <p class="sub">A managed ML function that predicts future values of numeric time-series data — trained and run entirely inside Snowflake using SQL.</p>
+      <div class="two-col">
+        <div>
+          <div class="info-box" style="background:#29b5e808;border-left-color:#29b5e8;margin-bottom:11px">
+            <div class="info-box-title" style="color:#29b5e8">No infrastructure needed</div>
+            <div class="info-box-desc">Everything runs inside Snowflake. No Python setup, no Spark cluster, no external ML platform — you train and predict with <code>CREATE</code> and <code>CALL</code>.</div>
+          </div>
+          <div class="info-box" style="background:#56d49a08;border-left-color:#56d49a;margin-bottom:11px">
+            <div class="info-box-title" style="color:#56d49a">Works on your existing data</div>
+            <div class="info-box-desc">Point the model at any table or view with a timestamp column and a numeric target. No data movement, no ETL export.</div>
+          </div>
+          <div class="info-box" style="background:#a142f408;border-left-color:#a142f4">
+            <div class="info-box-title" style="color:#a142f4">Handles real-world imperfections</div>
+            <div class="info-box-desc">Training tolerates missing timestamps, duplicate rows, and misaligned intervals — common in production data.</div>
+          </div>
+        </div>
+        <div>
+          <div class="info-box" style="background:#fbbc0408;border-left-color:#fbbc04;margin-bottom:11px">
+            <div class="info-box-title" style="color:#fbbc04">Single series or many</div>
+            <div class="info-box-desc">Train one model to forecast every store × item combination simultaneously using the <code>SERIES_COLNAME</code> parameter.</div>
+          </div>
+          <div class="info-box" style="background:#ea433508;border-left-color:#ea4335;margin-bottom:11px">
+            <div class="info-box-title" style="color:#ea4335">Exogenous features supported</div>
+            <div class="info-box-desc">Include external factors like temperature, humidity, or holiday flags to improve accuracy. Future feature values must be supplied at inference time.</div>
+          </div>
+          <div class="tip-box" style="margin-top:0">
+            <strong>Common use case:</strong> Forecast sales by item for the next two weeks across hundreds of SKUs — in a single SQL statement.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 3: Prerequisites & Data Shape ── -->
+  <div class="slide">
+    <div class="shell">
+      <div class="slide-badge" style="background:#fbbc0420;color:#fbbc04">PREREQUISITES</div>
+      <h2>What you need to get started</h2>
+      <p class="sub">Minimal requirements — a Snowflake virtual warehouse, the right privileges, and a table with at least two columns.</p>
+      <div class="two-col" style="margin-bottom:14px">
+        <div>
+          <div class="ccard" style="margin-bottom:11px">
+            <div class="ccard-icon" style="background:#29b5e820">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#29b5e8" stroke-width="1.3"/><path d="M8 5v3l2 2" stroke="#29b5e8" stroke-width="1.3" stroke-linecap="round"/></svg>
+            </div>
+            <div class="ccard-title">Virtual warehouse selected</div>
+            <div class="ccard-desc">Any warehouse works. Larger warehouses train faster on big datasets.</div>
+          </div>
+          <div class="ccard">
+            <div class="ccard-icon" style="background:#56d49a20">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M4 8l3 3 5-5" stroke="#56d49a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="ccard-title">Schema privileges</div>
+            <div class="ccard-desc">Own the schema, or hold <code>CREATE SNOWFLAKE.ML.FORECAST</code> privilege.</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px">Minimum data shape</div>
+          <div class="code-block"><span class="cm">-- At least two columns:</span>
+<span class="cm">-- 1) timestamp at fixed interval</span>
+<span class="cm">-- 2) numeric target value</span>
+
+(<span class="str">'2020-01-01 00:00:00'</span>, <span class="str">2.0</span>),
+(<span class="str">'2020-01-02 00:00:00'</span>, <span class="str">3.0</span>),
+(<span class="str">'2020-01-03 00:00:00'</span>, <span class="str">4.0</span>);</div>
+          <div class="tip-box">
+            <strong>Note:</strong> Timestamps should be at a consistent interval (hourly, daily, weekly). Some gaps are tolerated, but large gaps reduce accuracy.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 4: Single Series ── -->
+  <div class="slide">
+    <div class="shell">
+      <div class="slide-badge" style="background:#56d49a20;color:#56d49a">SINGLE SERIES</div>
+      <h2>Train &amp; forecast a single time series</h2>
+      <p class="sub">Two SQL statements — <code>CREATE</code> trains the model, <code>CALL</code> generates predictions.</p>
+      <div class="two-col">
+        <div>
+          <div style="font-size:11px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px">1 — Train the model</div>
+          <div class="code-block"><span class="cm">-- Prepare a view with timestamp + target</span>
+<span class="kw">CREATE OR REPLACE VIEW</span> v1 <span class="kw">AS</span>
+  <span class="kw">SELECT</span> date, sales
+  <span class="kw">FROM</span> sales_data
+  <span class="kw">WHERE</span> store_id=<span class="str">1</span> <span class="kw">AND</span> item=<span class="str">'jacket'</span>;
+
+<span class="cm">-- Train</span>
+<span class="kw">CREATE</span> SNOWFLAKE.ML.<span class="cl">FORECAST</span> <span class="fn">model1</span>(
+  INPUT_DATA     => <span class="kw">TABLE</span>(v1),
+  TIMESTAMP_COLNAME => <span class="str">'date'</span>,
+  TARGET_COLNAME    => <span class="str">'sales'</span>
+);</div>
+          <div style="font-size:11px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin:12px 0 8px">2 — Generate forecast</div>
+          <div class="code-block"><span class="cm">-- Predict next 3 timestamps</span>
+<span class="kw">CALL</span> <span class="fn">model1</span>!<span class="cl">FORECAST</span>(
+  FORECASTING_PERIODS => <span class="str">3</span>
+);
+
+<span class="cm">-- Save results to a table</span>
+<span class="kw">CREATE TABLE</span> my_forecasts <span class="kw">AS</span>
+  <span class="kw">SELECT</span> * <span class="kw">FROM TABLE</span>(
+    <span class="fn">model1</span>!<span class="cl">FORECAST</span>(
+      FORECASTING_PERIODS => <span class="str">3</span>
+    )
+  );</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px">Output columns</div>
+          <table class="ret-table" style="margin-top:0">
+            <thead><tr><th>Column</th><th>Description</th></tr></thead>
+            <tbody>
+              <tr><td><code>SERIES</code></td><td style="color:var(--muted)">Series identifier (NULL for single series)</td></tr>
+              <tr><td><code>TS</code></td><td style="color:var(--muted)">Predicted timestamp</td></tr>
+              <tr><td><code>FORECAST</code></td><td style="color:var(--muted)">Point estimate prediction</td></tr>
+              <tr><td><code>LOWER_BOUND</code></td><td style="color:var(--muted)">Lower end of prediction interval</td></tr>
+              <tr><td><code>UPPER_BOUND</code></td><td style="color:var(--muted)">Upper end of prediction interval</td></tr>
+            </tbody>
+          </table>
+          <div class="out-col">
+            <div class="head">Sample output</div>
+NULL | 2020-01-13 | 14 | 13.2 | 14.8
+NULL | 2020-01-14 | 15 | 14.1 | 15.9
+NULL | 2020-01-15 | 16 | 15.0 | 17.0
+          </div>
+          <div class="tip-box">
+            <strong>Prediction interval:</strong> Customize with <code>CONFIG_OBJECT => {'prediction_interval': 0.8}</code>. Default is 0.95 (95% confidence).
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 5: Multi-Series ── -->
+  <div class="slide">
+    <div class="shell">
+      <div class="slide-badge" style="background:#a142f420;color:#a142f4">MULTI-SERIES</div>
+      <h2>Forecast multiple series at once</h2>
+      <p class="sub">Use <code>SERIES_COLNAME</code> to train one model that predicts every series simultaneously — e.g. every store × item combination.</p>
+      <div class="two-col">
+        <div>
+          <div style="font-size:11px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px">Combine series keys into one column</div>
+          <div class="code-block"><span class="kw">CREATE OR REPLACE VIEW</span> v3 <span class="kw">AS</span>
+  <span class="kw">SELECT</span>
+    [store_id, item] <span class="kw">AS</span> store_item,
+    date, sales
+  <span class="kw">FROM</span> sales_data;
+
+<span class="cm">-- Train one model for ALL series</span>
+<span class="kw">CREATE</span> SNOWFLAKE.ML.<span class="cl">FORECAST</span> <span class="fn">model2</span>(
+  INPUT_DATA        => <span class="kw">TABLE</span>(v3),
+  SERIES_COLNAME    => <span class="str">'store_item'</span>,
+  TIMESTAMP_COLNAME => <span class="str">'date'</span>,
+  TARGET_COLNAME    => <span class="str">'sales'</span>
+);</div>
+          <div style="font-size:11px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin:12px 0 8px">Forecast all or one series</div>
+          <div class="code-block"><span class="cm">-- All series</span>
+<span class="kw">CALL</span> <span class="fn">model2</span>!<span class="cl">FORECAST</span>(
+  FORECASTING_PERIODS => <span class="str">2</span>
+);
+
+<span class="cm">-- One specific series (faster)</span>
+<span class="kw">CALL</span> <span class="fn">model2</span>!<span class="cl">FORECAST</span>(
+  SERIES_VALUE        => [<span class="str">2</span>,<span class="str">'umbrella'</span>],
+  FORECASTING_PERIODS => <span class="str">2</span>
+);</div>
+        </div>
+        <div>
+          <div class="out-col">
+            <div class="head">Multi-series output</div>
+[1,"jacket"]   | 2020-01-13 | 14 | 14 | 14
+[1,"jacket"]   | 2020-01-14 | 15 | 15 | 15
+[2,"umbrella"] | 2020-01-13 | 14 | 14 | 14
+[2,"umbrella"] | 2020-01-14 | 15 | 15 | 15
+          </div>
+          <div class="ccard" style="margin-top:12px;border-left:3px solid #56d49a;border-radius:0 10px 10px 0">
+            <div class="ccard-title" style="color:#56d49a">💡 Efficiency tip</div>
+            <div class="ccard-desc" style="line-height:1.8">Filtering a full multi-series forecast with <code>WHERE SERIES = ...</code> still generates all series internally. Use <code>SERIES_VALUE</code> to generate only what you need — it's significantly faster for single-series lookups.</div>
+          </div>
+          <div class="warn-box">
+            <strong>Series column format:</strong> Combine multiple identifier columns into a single ARRAY column using <code>[col1, col2]</code> syntax. The model tracks each unique combination automatically.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 6: Exogenous Features ── -->
+  <div class="slide">
+    <div class="shell">
+      <div class="slide-badge" style="background:#fbbc0420;color:#fbbc04">FEATURES</div>
+      <h2>Forecasting with exogenous features</h2>
+      <p class="sub">Include external signals — temperature, humidity, holidays — to improve accuracy. Any extra columns in training data are automatically treated as features.</p>
+      <div class="two-col">
+        <div>
+          <div style="font-size:11px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px">Train with features</div>
+          <div class="code-block"><span class="cm">-- View includes feature columns</span>
+<span class="kw">CREATE OR REPLACE VIEW</span> v2 <span class="kw">AS</span>
+  <span class="kw">SELECT</span> date, sales,
+    temperature, humidity, holiday
+  <span class="kw">FROM</span> sales_data
+  <span class="kw">WHERE</span> store_id=<span class="str">1</span>;
+
+<span class="cm">-- Extra columns auto-detected as features</span>
+<span class="kw">CREATE</span> SNOWFLAKE.ML.<span class="cl">FORECAST</span> <span class="fn">model3</span>(
+  INPUT_DATA        => <span class="kw">TABLE</span>(v2),
+  TIMESTAMP_COLNAME => <span class="str">'date'</span>,
+  TARGET_COLNAME    => <span class="str">'sales'</span>
+);</div>
+          <div style="font-size:11px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;margin:12px 0 8px">Predict with future feature values</div>
+          <div class="code-block"><span class="cm">-- Must supply future feature values</span>
+<span class="kw">CALL</span> <span class="fn">model3</span>!<span class="cl">FORECAST</span>(
+  INPUT_DATA        => <span class="kw">TABLE</span>(v2_forecast),
+  TIMESTAMP_COLNAME => <span class="str">'date'</span>
+);
+<span class="cm">-- v2_forecast: date,temperature,humidity,holiday</span></div>
+        </div>
+        <div>
+          <div class="ccard" style="margin-bottom:11px">
+            <div class="ccard-icon" style="background:#fbbc0420">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12" stroke="#fbbc04" stroke-width="1.4" stroke-linecap="round"/></svg>
+            </div>
+            <div class="ccard-title">How features work</div>
+            <div class="ccard-desc">Any column in the training view beyond timestamp and target is treated as a feature. Categorical columns (like <code>holiday</code>) are automatically encoded.</div>
+          </div>
+          <div class="ccard" style="margin-bottom:11px">
+            <div class="ccard-icon" style="background:#29b5e820">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#29b5e8" stroke-width="1.3"/><path d="M6 8l2 2 3-3" stroke="#29b5e8" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="ccard-title">Future values required at inference</div>
+            <div class="ccard-desc">When predicting, you must provide future values for all feature columns. The model cannot guess them — you supply them from a separate forecast table.</div>
+          </div>
+          <div class="tip-box">
+            <strong>Feature importance:</strong> After training, call <code>model!EXPLAIN_FEATURE_IMPORTANCE()</code> to see which features contributed most to the forecast.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 7: Model Assessment ── -->
+  <div class="slide">
+    <div class="shell">
+      <div class="slide-badge" style="background:#29b5e820;color:#29b5e8">EVALUATION</div>
+      <h2>Assess and debug your model</h2>
+      <p class="sub">Three built-in helper methods let you measure accuracy, understand feature impact, and diagnose training issues.</p>
+      <div class="three-col" style="margin-bottom:14px">
+        <div class="ccard">
+          <div class="ccard-icon" style="background:#29b5e820">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="2" y="10" width="3" height="4" rx="1" fill="#29b5e8"/><rect x="6.5" y="6" width="3" height="8" rx="1" fill="#29b5e8" opacity=".6"/><rect x="11" y="2" width="3" height="12" rx="1" fill="#29b5e8" opacity=".3"/></svg>
+          </div>
+          <div class="ccard-title">SHOW_EVALUATION_METRICS()</div>
+          <div class="ccard-desc">Returns cross-validation accuracy metrics. Uses held-out data subsets to compare predictions against actuals.</div>
+          <span class="ccard-tag" style="background:#29b5e820;color:#29b5e8">Accuracy</span>
+        </div>
+        <div class="ccard">
+          <div class="ccard-icon" style="background:#56d49a20">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 13l4-5 3 3 4-7" stroke="#56d49a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="ccard-title">EXPLAIN_FEATURE_IMPORTANCE()</div>
+          <div class="ccard-desc">Shows relative importance of each feature column used during training. Helps identify which signals drive the forecast.</div>
+          <span class="ccard-tag" style="background:#56d49a20;color:#56d49a">Explainability</span>
+        </div>
+        <div class="ccard">
+          <div class="ccard-icon" style="background:#fbbc0420">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 4v4l3 1.5" stroke="#fbbc04" stroke-width="1.3" stroke-linecap="round"/><circle cx="8" cy="8" r="6" stroke="#fbbc04" stroke-width="1.3"/></svg>
+          </div>
+          <div class="ccard-title">SHOW_TRAINING_LOGS()</div>
+          <div class="ccard-desc">Returns logs from the training run, including any warnings or errors encountered during model fitting.</div>
+          <span class="ccard-tag" style="background:#fbbc0420;color:#fbbc04">Debugging</span>
+        </div>
+      </div>
+      <table class="ret-table">
+        <thead><tr><th>Cross-validation parameter</th><th>Default</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td><code>n_splits</code></td><td style="color:var(--muted)">1</td><td style="color:var(--muted)">Number of data splits for cross-validation</td></tr>
+          <tr><td><code>max_train_size</code></td><td style="color:var(--muted)">—</td><td style="color:var(--muted)">Cap rows per training set</td></tr>
+          <tr><td><code>test_size</code></td><td style="color:var(--muted)">—</td><td style="color:var(--muted)">Rows in each test set</td></tr>
+          <tr><td><code>gap</code></td><td style="color:var(--muted)">0</td><td style="color:var(--muted)">Gap between train end and test start</td></tr>
+          <tr><td><code>evaluate</code></td><td style="color:var(--muted)">TRUE</td><td style="color:var(--muted)">Set FALSE to skip evaluation and train faster</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 8: When to Use ── -->
+  <div class="slide">
+    <div class="shell">
+      <div class="slide-badge" style="background:#29b5e820;color:#29b5e8">BEST PRACTICES</div>
+      <h2>When to use Snowflake ML Forecasting</h2>
+      <p class="sub">Best suited for numeric time-series prediction within the Snowflake ecosystem. Not a replacement for full ML platforms when custom models are needed.</p>
+      <div class="two-col">
+        <div class="ccard" style="border-left:3px solid #56d49a;border-radius:0 10px 10px 0;margin-bottom:11px">
+          <div class="ccard-title" style="color:#56d49a;margin-bottom:8px">✅ Use Forecasting when…</div>
+          <div class="ccard-desc" style="line-height:1.8">
+            • Sales, demand, or inventory prediction<br>
+            • Energy or resource consumption forecasting<br>
+            • Revenue and financial metric projections<br>
+            • Forecasting hundreds of SKUs at once (multi-series)<br>
+            • Data already lives in Snowflake — no export needed<br>
+            • Team prefers SQL over Python/R pipelines
+          </div>
+        </div>
+        <div class="ccard" style="border-left:3px solid #ea4335;border-radius:0 10px 10px 0;margin-bottom:11px">
+          <div class="ccard-title" style="color:#ea4335;margin-bottom:8px">❌ Consider alternatives when…</div>
+          <div class="ccard-desc" style="line-height:1.8">
+            • Need a fully custom model architecture<br>
+            • Predicting non-numeric or classification targets<br>
+            • Irregular or event-driven time series with no fixed interval<br>
+            • Requiring real-time streaming predictions<br>
+            • Need cross-platform portability of the model artifact
+          </div>
+        </div>
+      </div>
+      <div class="tip-box">
+        <strong>AI &amp; ML Studio:</strong> For a no-code experience, use the AI &amp; ML Studio in Snowsight — it guides you through model setup with a visual interface, then generates the SQL for you.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SLIDE 9: Summary ── -->
+  <div class="slide">
+    <div class="shell">
+      <div class="s-inner">
+        <div class="badge" style="background:#56d49a20;color:#56d49a">SUMMARY</div>
+        <div class="divider" style="background:linear-gradient(90deg,#56d49a,#29b5e8)"></div>
+        <div class="main-title" style="font-size:26px">Snowflake ML Forecasting at a glance</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;width:100%;margin-top:16px;text-align:left">
+          <div class="ccard">
+            <div class="ccard-title">What it does</div>
+            <div class="ccard-desc">Predicts future numeric time-series values using a built-in ML model — trained and served entirely inside Snowflake via SQL.</div>
+          </div>
+          <div class="ccard">
+            <div class="ccard-title">Two-step workflow</div>
+            <div class="ccard-desc"><code>CREATE SNOWFLAKE.ML.FORECAST</code> trains. <code>CALL model!FORECAST()</code> predicts. Output includes point estimate + confidence bounds.</div>
+          </div>
+          <div class="ccard">
+            <div class="ccard-title">Multi-series</div>
+            <div class="ccard-desc">Use <code>SERIES_COLNAME</code> to forecast every store × item combination in one model. Use <code>SERIES_VALUE</code> at inference for single-series efficiency.</div>
+          </div>
+          <div class="ccard">
+            <div class="ccard-title">Exogenous features</div>
+            <div class="ccard-desc">Add extra columns (weather, holidays) to training data — they're auto-detected. Future feature values must be supplied at prediction time.</div>
+          </div>
+          <div class="ccard">
+            <div class="ccard-title">Model assessment</div>
+            <div class="ccard-desc">Use <code>SHOW_EVALUATION_METRICS()</code>, <code>EXPLAIN_FEATURE_IMPORTANCE()</code>, and <code>SHOW_TRAINING_LOGS()</code> to validate and debug.</div>
+          </div>
+          <div class="ccard">
+            <div class="ccard-title">When to skip it</div>
+            <div class="ccard-desc">Not for non-numeric targets, irregular event-driven streams, or cases where a fully custom model architecture is required.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+let cur = 0;
+const slides = document.querySelectorAll('.slide');
+function go(dir) {
+  slides[cur].classList.remove('active');
+  cur = Math.max(0, Math.min(slides.length - 1, cur + dir));
+  slides[cur].classList.add('active');
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') go(1);
+  if (e.key === 'ArrowLeft') go(-1);
+});
+</script>
+
+</body>
+</html>
